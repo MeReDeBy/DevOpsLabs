@@ -15,5 +15,5 @@ if __name__ == "__main__":
         app=app,
         host=settings.SERVER_ADDR,
         port=settings.SERVER_PORT,
-        log_level="info"
+        log_level="info",
     )
