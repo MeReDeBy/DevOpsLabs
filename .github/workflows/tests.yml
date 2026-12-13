@@ -1,0 +1,39 @@
+name: Full tests
+on:
+  push:
+    branches: [ "main" ]
+jobs:
+  ci:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:15
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: devopsLabs
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd pg_isready --health-interval 10s --health-timeout 5s --health-retries 5
+    env:
+      DB_ADDR: "localhost"
+      DB_USER: "postgres"
+      DB_PASSWORD: "postgres"
+      DB_PORT: "5432"
+      DB_NAME: "devopsLabs"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: |
+          pip install pdm
+          cd backend
+          pdm install
+          pdm add -d pytest httpx
+      - name: Init DB
+        run: PGPASSWORD=postgres psql -h localhost -U postgres -d devopsLabs -c 'CREATE TABLE IF NOT EXISTS "user" (id SERIAL PRIMARY KEY, name VARCHAR NOT NULL, age INTEGER NOT NULL, male BOOLEAN NOT NULL DEFAULT TRUE);'
+      - run: |
+          cd backend
+          PYTHONPATH=src pdm run pytest tests/ -v
